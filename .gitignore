@@ -1,0 +1,15 @@
+# Build output
+build/
+build-*/
+compile_commands.json
+
+# Qt Creator state
+.qtcreator/
+*.user
+CMakeLists.txt.user*
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store

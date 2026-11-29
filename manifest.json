@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.dartist.phone-transfer",
+  "name": "Phone Transfer",
+  "version": "1.0.0",
+  "author": "dartist",
+  "license": "MIT",
+  "description": "Receive files from your phone over the local network. Shows PhoneTransferPanel receiver status in the Omarchy bar, opens a scannable QR code and LAN URL, and starts or stops the receiver. Requires the phonetransferpanel AUR package.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "activation": "on-demand",
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Phone Transfer",
+    "description": "Phone-to-desktop file receiving in the bar: QR code, LAN URL, receiver start/stop, last upload and save folder.",
+    "category": "System",
+    "aliases": [
+      "phone",
+      "transfer",
+      "upload",
+      "download",
+      "qr",
+      "lan",
+      "wifi",
+      "files",
+      "airdrop",
+      "receiver"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "refreshIntervalSec": 4
+    },
+    "schema": [
+      {
+        "key": "refreshIntervalSec",
+        "type": "integer",
+        "label": "Status refresh interval (seconds)",
+        "min": 2,
+        "max": 60,
+        "step": 1,
+        "defaultValue": 4
+      }
+    ]
+  }
+}

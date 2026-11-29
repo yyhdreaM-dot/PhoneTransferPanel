@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.dartist.PhoneTransferPanel</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>PhoneTransferPanel</name>
+  <summary>Receive files from your phone over the local network</summary>
+  <developer id="io.github.dartist">
+    <name>dartist</name>
+  </developer>
+
+  <description>
+    <p>
+      PhoneTransferPanel turns your computer into a small, upload-only file
+      receiver for the local network. Start it, scan the QR code with a phone
+      camera, and pick the files you want to send. No phone app is required.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Embedded HTTP receiver on port 8877 with a QR code and LAN URL.</li>
+      <li>Batch uploads with a hard 500 MB limit and an all-or-nothing rollback.</li>
+      <li>Automatic YYYY-MM-DD date folders, with collision-safe filenames.</li>
+      <li>Omarchy desktop notifications for saved files.</li>
+      <li>Configurable upload rate limit to keep large transfers from saturating Wi-Fi.</li>
+      <li>Configurable destination, defaulting to ~/Downloads.</li>
+      <li>Upload history, tray operation, and a single-instance guard.</li>
+      <li>Follows the active Omarchy theme live.</li>
+      <li>Companion Omarchy bar widget for QR, status, and start/stop control.</li>
+    </ul>
+    <p>
+      This is a trusted-LAN tool, not a public-internet file server. It has no
+      authentication and never exposes the computer's filesystem.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.dartist.PhoneTransferPanel.desktop</launchable>
+
+  <url type="homepage">https://github.com/yyhdreaM-dot/PhoneTransferPanel</url>
+  <url type="bugtracker">https://github.com/yyhdreaM-dot/PhoneTransferPanel/issues</url>
+
+  <provides>
+    <binary>phonetransferpanel</binary>
+  </provides>
+
+  <categories>
+    <category>Network</category>
+    <category>Utility</category>
+  </categories>
+
+  <keywords>
+    <keyword>phone</keyword>
+    <keyword>transfer</keyword>
+    <keyword>upload</keyword>
+    <keyword>qr</keyword>
+    <keyword>lan</keyword>
+    <keyword>wifi</keyword>
+  </keywords>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="1.0.0" date="2026-11-29">
+      <description>
+        <p>Initial release with date-based archiving, receive notifications,
+        upload rate limiting and an Omarchy bar widget.</p>
+      </description>
+    </release>
+  </releases>
+</component>

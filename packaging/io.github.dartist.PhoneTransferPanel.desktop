@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=PhoneTransferPanel
+GenericName=LAN File Receiver
+Comment=Receive files from your phone over the local network
+Exec=phonetransferpanel
+Icon=io.github.dartist.PhoneTransferPanel
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=phone;file;transfer;upload;download;qr;lan;wifi;airdrop;
+StartupNotify=true
+StartupWMClass=PhoneTransferPanel
