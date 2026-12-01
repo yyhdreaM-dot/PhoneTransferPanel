@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(PhoneTransferPanel
-    VERSION 1.1.1
+    VERSION 1.1.2
     DESCRIPTION "A lightweight LAN file receiver for Omarchy"
     LANGUAGES CXX
 )

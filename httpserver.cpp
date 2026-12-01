@@ -813,7 +813,7 @@ bool HttpServer::writePart(Connection *connection, const QByteArray &data, QStri
         return false;
     }
 
-    if (m_sessionBytes + connection->fileBytes + data.size() > MaxSessionBytes) {
+    if (m_sessionBytes + data.size() > MaxSessionBytes) {
         connection->failureStatus = 413;
         *error = QStringLiteral("本次会话累计接收已达 2 GB 上限，请重启接收服务后再试。");
         return false;
@@ -826,6 +826,7 @@ bool HttpServer::writePart(Connection *connection, const QByteArray &data, QStri
 
     part->bytes += data.size();
     connection->fileBytes += data.size();
+    m_sessionBytes += data.size();
 
     if (part->progressClock.elapsed() >= kProgressIntervalMs) {
         part->progressClock.restart();
@@ -867,7 +868,6 @@ void HttpServer::completeBatch(Connection *connection)
 
     connection->resolved = true;
     connection->success = true;
-    m_sessionBytes += connection->fileBytes;
 
     QJsonArray files;
     for (const auto &part : connection->parts) {
@@ -909,8 +909,10 @@ void HttpServer::failBatch(Connection *connection, int status, const QString &re
     for (const auto &part : connection->parts) {
         failures.append({part->id, part->fileName, part->bytes});
         m_reservedPaths.remove(part->path);
+        m_sessionBytes -= part->bytes;
         cleanupPart(part.get());
     }
+    m_sessionBytes = qMax<qint64>(0, m_sessionBytes);
     connection->parts.clear();
 
     if (failures.isEmpty()) {
@@ -932,8 +934,10 @@ void HttpServer::rollbackParts(Connection *connection)
 {
     for (const auto &part : connection->parts) {
         m_reservedPaths.remove(part->path);
+        m_sessionBytes -= part->bytes;
         cleanupPart(part.get());
     }
+    m_sessionBytes = qMax<qint64>(0, m_sessionBytes);
     connection->parts.clear();
 }
 

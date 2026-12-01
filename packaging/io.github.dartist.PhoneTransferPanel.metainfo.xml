@@ -62,6 +62,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.2" date="2026-12-01">
+      <description>
+        <p>Counts the session quota while bytes are written, so parallel
+        uploads cannot exceed the 2 GB per-session limit.</p>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-01">
       <description>
         <p>Adds a random access token that rotates on every start, stop and

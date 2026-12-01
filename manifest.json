@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.dartist.phone-transfer",
   "name": "Phone Transfer",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "dartist",
   "license": "MIT",
   "description": "Receive files from your phone over the local network. Shows PhoneTransferPanel receiver status in the Omarchy bar, opens a scannable QR code and LAN URL, and starts or stops the receiver. Requires the phonetransferpanel AUR package.",
