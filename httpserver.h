@@ -27,6 +27,10 @@ public:
     static constexpr quint16 DefaultPort = 8877;
     static constexpr qint64 MaxFileBytes = 500LL * 1024 * 1024;
     static constexpr qint64 MaxBatchBytes = 2LL * 1024 * 1024 * 1024;
+    // Everything accepted since the receiver was last started. Reset by
+    // resetSessionQuota() on every start so a long-running instance cannot
+    // be filled indefinitely.
+    static constexpr qint64 MaxSessionBytes = 2LL * 1024 * 1024 * 1024;
 
     // A fresh 16-character token with upper case, lower case and digits.
     static QString generateAccessToken();
@@ -57,6 +61,10 @@ public:
     // token closes both routes instead of opening them.
     void setAccessToken(const QString &token);
     QString accessToken() const { return m_accessToken; }
+
+    // Aggregate quota for one receiving session (one start/stop cycle).
+    void resetSessionQuota() { m_sessionBytes = 0; }
+    qint64 sessionBytes() const { return m_sessionBytes; }
 
 signals:
     void started(quint16 port);
@@ -109,6 +117,7 @@ private:
     QString m_destinationDirectory;
     QString m_errorString;
     QString m_accessToken;
+    qint64 m_sessionBytes = 0;
     bool m_dateFoldersEnabled = true;
     qint64 m_rateLimit = 0;
 };

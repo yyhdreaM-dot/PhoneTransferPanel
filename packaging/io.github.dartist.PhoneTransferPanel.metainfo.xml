@@ -19,8 +19,8 @@
     <p>Features:</p>
     <ul>
       <li>Embedded HTTP receiver on port 8877 with a QR code and LAN URL.</li>
-      <li>Per-file 500 MB and per-batch 2 GB limits with an all-or-nothing rollback.</li>
-      <li>Random 16-character access token on every launch; links without it are rejected.</li>
+      <li>Per-file 500 MB, per-batch 2 GB and per-session 2 GB limits with an all-or-nothing rollback.</li>
+      <li>Random 16-character access token that rotates on every start, stop and launch.</li>
       <li>Automatic YYYY-MM-DD date folders, with collision-safe filenames.</li>
       <li>Omarchy desktop notifications for saved files.</li>
       <li>Configurable upload rate limit to keep large transfers from saturating Wi-Fi.</li>
@@ -62,11 +62,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.1" date="2026-12-01">
+      <description>
+        <p>Adds a random access token that rotates on every start, stop and
+        launch, a 500 MB per-file limit with a 2 GB per-batch and per-session
+        quota, and a quit control in the Omarchy panel.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-01">
       <description>
-        <p>Adds a per-launch access token with a refresh button, raises the
-        batch limit to 2 GB while keeping the 500 MB per-file limit, and adds a
-        quit control to the Omarchy panel.</p>
+        <p>Access token with a refresh button, 2 GB batch limit and a quit
+        control in the Omarchy panel.</p>
       </description>
     </release>
     <release version="1.0.0" date="2026-11-29">

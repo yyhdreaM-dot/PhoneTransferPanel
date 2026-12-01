@@ -865,6 +865,11 @@ void MainWindow::startServer()
         return;
     }
 
+    // A new receiving session: fresh quota and a fresh token, so links from
+    // the previous session cannot be reused.
+    m_server.resetSessionQuota();
+    rotateAccessToken();
+
     m_lastError.clear();
     updateServiceUi();
     updateQrCode();
@@ -876,6 +881,7 @@ void MainWindow::stopServer()
     if (!m_server.isRunning())
         return;
     m_server.stop();
+    rotateAccessToken();
     updateServiceUi();
     updateQrCode();
     writeRuntimeStatus();
@@ -977,10 +983,15 @@ void MainWindow::notifyFileReceived(const QString &fileName,
     }
 }
 
-void MainWindow::regenerateToken()
+void MainWindow::rotateAccessToken()
 {
     m_accessToken = HttpServer::generateAccessToken();
     m_server.setAccessToken(m_accessToken);
+}
+
+void MainWindow::regenerateToken()
+{
+    rotateAccessToken();
     updateServiceUi();
     updateQrCode();
     writeRuntimeStatus();
@@ -1057,6 +1068,8 @@ QJsonObject MainWindow::statusObject(bool appRunning) const
     status.insert(QStringLiteral("saveDirectory"), m_saveDirectory);
     status.insert(QStringLiteral("dateFolders"), m_server.dateFoldersEnabled());
     status.insert(QStringLiteral("rateLimitBytesPerSecond"), double(m_server.rateLimit()));
+    status.insert(QStringLiteral("sessionBytes"), double(m_server.sessionBytes()));
+    status.insert(QStringLiteral("sessionLimitBytes"), double(HttpServer::MaxSessionBytes));
     status.insert(QStringLiteral("notifyOnReceive"), m_notifyOnReceive);
     status.insert(QStringLiteral("lastFile"), m_lastFile);
     status.insert(QStringLiteral("lastSavedPath"), m_lastSavedPath);

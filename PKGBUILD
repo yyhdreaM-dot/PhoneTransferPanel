@@ -1,6 +1,6 @@
 # Maintainer: dartist <3417992175@qq.com>
 pkgname=phonetransferpanel
-pkgver=1.1.0
+pkgver=1.1.1
 pkgrel=1
 pkgdesc="LAN file receiver with QR code, phone uploads, tray operation and an Omarchy bar widget"
 arch=('x86_64' 'aarch64')

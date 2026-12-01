@@ -58,6 +58,7 @@ private:
     void updateSavePathLabel();
     void refreshLocalIp();
     void regenerateToken();
+    void rotateAccessToken();
     QString receiverUrl() const;
     void startServer();
     void stopServer();

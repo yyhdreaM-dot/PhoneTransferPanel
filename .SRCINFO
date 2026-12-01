@@ -1,6 +1,6 @@
 pkgbase = phonetransferpanel
 	pkgdesc = LAN file receiver with QR code, phone uploads, tray operation and an Omarchy bar widget
-	pkgver = 1.1.0
+	pkgver = 1.1.1
 	pkgrel = 1
 	url = https://github.com/yyhdreaM-dot/PhoneTransferPanel
 	arch = x86_64
@@ -10,7 +10,7 @@ pkgbase = phonetransferpanel
 	makedepends = cmake
 	depends = qt6-base
 	depends = hicolor-icon-theme
-	source = git+https://github.com/yyhdreaM-dot/PhoneTransferPanel.git#tag=v1.1.0
+	source = git+https://github.com/yyhdreaM-dot/PhoneTransferPanel.git#tag=v1.1.1
 	sha256sums = SKIP
 
 pkgname = phonetransferpanel

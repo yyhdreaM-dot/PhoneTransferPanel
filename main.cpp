@@ -77,6 +77,8 @@ QByteArray offlineStatus()
     status.insert(QStringLiteral("saveDirectory"), QString());
     status.insert(QStringLiteral("dateFolders"), true);
     status.insert(QStringLiteral("rateLimitBytesPerSecond"), 10.0 * 1024 * 1024);
+    status.insert(QStringLiteral("sessionBytes"), 0);
+    status.insert(QStringLiteral("sessionLimitBytes"), 2.0 * 1024 * 1024 * 1024);
     status.insert(QStringLiteral("notifyOnReceive"), true);
     status.insert(QStringLiteral("lastFile"), QString());
     status.insert(QStringLiteral("lastFileSize"), 0);
@@ -121,7 +123,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain(QStringLiteral("phonetransferpanel.local"));
     QCoreApplication::setApplicationName(QStringLiteral("PhoneTransferPanel"));
 #ifndef PHONETRANSFERPANEL_VERSION
-#define PHONETRANSFERPANEL_VERSION "1.1.0"
+#define PHONETRANSFERPANEL_VERSION "1.1.1"
 #endif
     QCoreApplication::setApplicationVersion(
         QStringLiteral(PHONETRANSFERPANEL_VERSION));

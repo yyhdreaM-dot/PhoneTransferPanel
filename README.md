@@ -18,7 +18,8 @@ the main window.
 - Random 16-character access token (upper case, lower case, digits) generated
   on every launch; the QR code and copy button carry it automatically.
 - A refresh button issues a new token immediately and invalidates old links.
-- Per-file limit of 500 MB and per-batch limit of 2 GB.
+- Per-file limit of 500 MB, per-batch limit of 2 GB, and a 2 GB aggregate
+  quota for each receiving session.
 - Automatic date archiving: uploads go to `YYYY-MM-DD` subfolders.
 - Omarchy desktop notification for every file that is saved.
 - Configurable upload rate limit so large transfers do not saturate Wi-Fi.
@@ -87,8 +88,12 @@ upload, every file already written for that batch is removed.
 
 If a link is forwarded or leaked, press **刷新** next to the token. The app
 generates a new token instantly, the QR code and copied URL update, and every
-old link stops working. Restarting the app also generates a new token; it is
-kept in memory only and never written to the settings file.
+old link stops working. The token also rotates whenever the receiver starts or
+stops, and on every app launch. It is kept in memory only and never written to
+the settings file.
+
+Starting the receiver also resets the 2 GB session quota. Stop and start the
+receiver to accept more files after the quota is full.
 
 The top-right **×** keeps its current meaning while the receiver is active:
 it hides the window to the tray and the receiver keeps listening. After the
@@ -167,7 +172,9 @@ VPN on the phone can also prevent access to local addresses.
   token. Requests without it get a 403 page or JSON error and no bytes are
   written.
 - Limits are enforced while streaming, not just from the HTTP `Content-Length`:
-  500 MB per file and 2 GB per batch.
+  500 MB per file, 2 GB per batch, and 2 GB per receiving session.
+- The token is compared in constant time and rotates on every start, stop and
+  app launch, so an old link cannot be reused.
 - Requests use `QSaveFile` and stream in chunks, so large files are not held in
   memory. The optional rate limit adds backpressure instead of buffering.
 - Response headers deny framing, caching and MIME sniffing, and restrict the

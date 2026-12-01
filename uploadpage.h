@@ -523,7 +523,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     <p class="lede">手机与电脑连接同一个 Wi-Fi。选择文件，点击发送，完成。<br>文件只会写入电脑的接收目录，不会开放任何本地浏览入口。</p>
     <div class="specs" aria-label="传输规格">
       <div class="spec"><span>Protocol</span><strong>HTTP / LOCAL</strong></div>
-      <div class="spec"><span>Batch / file</span><strong>2 GB / 500 MB</strong></div>
+      <div class="spec"><span>Session / file</span><strong>2 GB / 500 MB</strong></div>
       <div class="spec"><span>Files</span><strong>MULTI SELECT</strong></div>
     </div>
   </section>
@@ -535,7 +535,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
       <i class="corner c3" aria-hidden="true"></i><i class="corner c4" aria-hidden="true"></i>
       <span class="drop-icon" aria-hidden="true">↓</span>
       <div class="drop-title">点击选择文件</div>
-      <div class="drop-sub">可一次选择多个文件 · 单文件上限 500 MB · 单批上限 2 GB</div>
+      <div class="drop-sub">可一次选择多个文件 · 单文件上限 500 MB · 每次启动累计上限 2 GB</div>
     </label>
 
     <section class="queue" id="queue" hidden aria-label="待发送文件">
@@ -698,7 +698,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     }
     showAlert(
       "批次超出容量",
-      `本次选择共 ${formatBytes(combined)}，超过单批 2 GB 上限。请减少文件后再试；本次没有发送任何文件。`,
+      `本次选择共 ${formatBytes(combined)}，超过单次累计 2 GB 上限。请减少文件后再试；本次没有发送任何文件。`,
       "BATCH REJECTED // 413"
     );
     return true;
@@ -746,7 +746,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     if (total > LIMIT) {
       showAlert(
         "批次超出容量",
-        `当前批次为 ${formatBytes(total)}，超过单批 2 GB 上限。请减少文件后再试。`,
+        `当前批次为 ${formatBytes(total)}，超过本次累计 2 GB 上限。请减少文件后再试。`,
         "BATCH REJECTED // 413"
       );
       renderQueue();

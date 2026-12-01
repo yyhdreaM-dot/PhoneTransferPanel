@@ -560,6 +560,13 @@ bool HttpServer::handleRequestHead(Connection *connection, const QByteArray &hea
         return false;
     }
 
+    if (m_sessionBytes + contentLength > MaxSessionBytes) {
+        rejectUpload(connection, 413,
+                     QStringLiteral("本次会话累计接收已达 2 GB 上限，"
+                                    "请重启接收服务后再试。"));
+        return false;
+    }
+
     connection->contentLength = contentLength;
     connection->bodyBytes = 0;
     connection->fileBytes = 0;
@@ -805,6 +812,12 @@ bool HttpServer::writePart(Connection *connection, const QByteArray &data, QStri
         *error = QStringLiteral("单次上传总大小超过 2 GB，已拒绝接收。");
         return false;
     }
+
+    if (m_sessionBytes + connection->fileBytes + data.size() > MaxSessionBytes) {
+        connection->failureStatus = 413;
+        *error = QStringLiteral("本次会话累计接收已达 2 GB 上限，请重启接收服务后再试。");
+        return false;
+    }
     if (part->file->write(data) != data.size()) {
         connection->failureStatus = 507;
         *error = QStringLiteral("写入接收文件失败：%1").arg(part->file->errorString());
@@ -854,6 +867,7 @@ void HttpServer::completeBatch(Connection *connection)
 
     connection->resolved = true;
     connection->success = true;
+    m_sessionBytes += connection->fileBytes;
 
     QJsonArray files;
     for (const auto &part : connection->parts) {
