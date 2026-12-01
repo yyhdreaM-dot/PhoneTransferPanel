@@ -11,17 +11,25 @@ class QDir;
 class MultipartParser;
 
 // A deliberately small HTTP server with only three routes:
-//   GET  /          -> embedded upload page
+//   GET  /            -> embedded upload page (requires the access token)
 //   GET  /favicon.ico -> 204 (no image/static-file serving)
-//   POST /upload    -> multipart file upload
+//   POST /upload      -> multipart file upload (requires the access token)
 // Any other path, especially any path that looks like a local file, is 404.
+//
+// Every request except the favicon must carry the current access token, which
+// is regenerated on each launch. The token travels as the `t` query parameter
+// of the address encoded in the QR code.
 class HttpServer : public QObject
 {
     Q_OBJECT
 
 public:
     static constexpr quint16 DefaultPort = 8877;
-    static constexpr qint64 MaxBatchBytes = 500LL * 1024 * 1024;
+    static constexpr qint64 MaxFileBytes = 500LL * 1024 * 1024;
+    static constexpr qint64 MaxBatchBytes = 2LL * 1024 * 1024 * 1024;
+
+    // A fresh 16-character token with upper case, lower case and digits.
+    static QString generateAccessToken();
 
     explicit HttpServer(QObject *parent = nullptr);
     ~HttpServer() override;
@@ -45,6 +53,11 @@ public:
     void setRateLimit(qint64 bytesPerSecond);
     qint64 rateLimit() const { return m_rateLimit; }
 
+    // Requests must present this token to reach the page or upload. An empty
+    // token closes both routes instead of opening them.
+    void setAccessToken(const QString &token);
+    QString accessToken() const { return m_accessToken; }
+
 signals:
     void started(quint16 port);
     void stopped();
@@ -65,6 +78,8 @@ private:
     void acceptConnections();
     void readRequest(QTcpSocket *socket);
     bool handleRequestHead(Connection *connection, const QByteArray &headerBlock);
+    bool requestIsAuthorized(const QByteArray &presentedToken) const;
+    void respondAuthRequired(Connection *connection);
     void pumpUpload(Connection *connection);
     bool feedChunk(Connection *connection, const QByteArray &chunk);
     qint64 rateBudget(Connection *connection) const;
@@ -93,6 +108,7 @@ private:
     QSet<QString> m_reservedPaths;
     QString m_destinationDirectory;
     QString m_errorString;
+    QString m_accessToken;
     bool m_dateFoldersEnabled = true;
     qint64 m_rateLimit = 0;
 };

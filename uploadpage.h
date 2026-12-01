@@ -514,7 +514,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
 <main class="shell">
   <header class="topbar">
     <div class="brand"><span class="brand-mark" aria-hidden="true">↓</span> PHONE TRANSFER</div>
-    <div class="online">LAN / ONLINE</div>
+    <div class="online">LAN / TOKEN OK</div>
   </header>
 
   <section class="hero" aria-labelledby="page-title">
@@ -523,7 +523,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     <p class="lede">手机与电脑连接同一个 Wi-Fi。选择文件，点击发送，完成。<br>文件只会写入电脑的接收目录，不会开放任何本地浏览入口。</p>
     <div class="specs" aria-label="传输规格">
       <div class="spec"><span>Protocol</span><strong>HTTP / LOCAL</strong></div>
-      <div class="spec"><span>Batch limit</span><strong>500 MB</strong></div>
+      <div class="spec"><span>Batch / file</span><strong>2 GB / 500 MB</strong></div>
       <div class="spec"><span>Files</span><strong>MULTI SELECT</strong></div>
     </div>
   </section>
@@ -535,7 +535,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
       <i class="corner c3" aria-hidden="true"></i><i class="corner c4" aria-hidden="true"></i>
       <span class="drop-icon" aria-hidden="true">↓</span>
       <div class="drop-title">点击选择文件</div>
-      <div class="drop-sub">可一次选择多个文件 · 单批上限 500 MB</div>
+      <div class="drop-sub">可一次选择多个文件 · 单文件上限 500 MB · 单批上限 2 GB</div>
     </label>
 
     <section class="queue" id="queue" hidden aria-label="待发送文件">
@@ -546,7 +546,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
       <ul class="file-list" id="file-list"></ul>
       <div class="meter-wrap">
         <div class="meter" aria-hidden="true"><div class="meter-fill" id="meter-fill"></div></div>
-        <div class="total-row"><span id="total-size">0 B / 500 MB</span><strong id="file-count">0 个文件</strong></div>
+        <div class="total-row"><span id="total-size">0 B / 2 GB</span><strong id="file-count">0 个文件</strong></div>
       </div>
     </section>
 
@@ -589,7 +589,9 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
 (() => {
   "use strict";
 
-  const LIMIT = 500 * 1024 * 1024;
+  const LIMIT = 2 * 1024 * 1024 * 1024;
+  const FILE_LIMIT = 500 * 1024 * 1024;
+  const TOKEN = new URLSearchParams(window.location.search).get("t") || "";
   const state = { files: [], uploading: false };
   const form = document.getElementById("drop-form");
   const dropzone = document.getElementById("dropzone");
@@ -679,7 +681,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     meterFill.style.background = overLimit
       ? "linear-gradient(90deg, var(--danger), var(--pink))"
       : "linear-gradient(90deg, var(--cyan), var(--pink))";
-    totalSize.textContent = `${formatBytes(total)} / 500 MB`;
+    totalSize.textContent = `${formatBytes(total)} / 2 GB`;
     totalSize.style.color = overLimit ? "var(--danger)" : "";
     fileCount.textContent = `${state.files.length} 个文件`;
     sendButton.disabled = state.uploading || state.files.length === 0 || overLimit;
@@ -696,8 +698,19 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     }
     showAlert(
       "批次超出容量",
-      `本次选择共 ${formatBytes(combined)}，超过单批 500 MB 上限。请减少文件后再试；本次没有发送任何文件。`,
+      `本次选择共 ${formatBytes(combined)}，超过单批 2 GB 上限。请减少文件后再试；本次没有发送任何文件。`,
       "BATCH REJECTED // 413"
+    );
+    return true;
+  }
+
+  function rejectIfFileTooLarge(incoming) {
+    const oversize = incoming.find((file) => file.size > FILE_LIMIT);
+    if (!oversize) return false;
+    showAlert(
+      "文件超出容量",
+      `“${oversize.name}” 为 ${formatBytes(oversize.size)}，超过单文件 500 MB 上限。请换一个更小的文件。`,
+      "FILE REJECTED // 413"
     );
     return true;
   }
@@ -706,6 +719,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     if (state.uploading) return;
     const incoming = Array.from(list || []);
     if (!incoming.length) return;
+    if (rejectIfFileTooLarge(incoming)) return;
     if (rejectIfTooLarge(incoming)) return;
     state.files.push(...incoming);
     renderQueue();
@@ -732,10 +746,19 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     if (total > LIMIT) {
       showAlert(
         "批次超出容量",
-        `当前批次为 ${formatBytes(total)}，超过单批 500 MB 上限。请减少文件后再试。`,
+        `当前批次为 ${formatBytes(total)}，超过单批 2 GB 上限。请减少文件后再试。`,
         "BATCH REJECTED // 413"
       );
       renderQueue();
+      return;
+    }
+
+    if (!TOKEN) {
+      showAlert(
+        "链接缺少令牌",
+        "这个页面没有访问令牌。请重新扫描电脑上显示的二维码，或粘贴完整的接收地址。",
+        "TOKEN REQUIRED // 403"
+      );
       return;
     }
 
@@ -754,7 +777,7 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
     }
 
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/upload", true);
+    xhr.open("POST", `/upload?t=${encodeURIComponent(TOKEN)}`, true);
     xhr.responseType = "text";
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable || event.total === 0) return;
@@ -781,9 +804,16 @@ dialog::backdrop { background: rgba(2, 4, 8, .82); backdrop-filter: blur(5px); }
       const reason = result && result.error
         ? result.error
         : xhr.status === 413
-          ? "单批文件总大小超过 500 MB，服务器已拒绝接收。"
-          : `服务器返回 HTTP ${xhr.status}，传输未完成。`;
-      showAlert("发送失败", reason, xhr.status === 413 ? "BATCH REJECTED // 413" : "UPLINK ERROR");
+          ? "单批文件总大小超过 2 GB，或单个文件超过 500 MB，服务器已拒绝接收。"
+          : xhr.status === 403
+            ? "访问令牌无效或已刷新。请重新扫描电脑上的二维码。"
+            : `服务器返回 HTTP ${xhr.status}，传输未完成。`;
+      const kicker = xhr.status === 413
+        ? "BATCH REJECTED // 413"
+        : xhr.status === 403
+          ? "TOKEN REJECTED // 403"
+          : "UPLINK ERROR";
+      showAlert("发送失败", reason, kicker);
     };
     xhr.onerror = () => {
       state.uploading = false;

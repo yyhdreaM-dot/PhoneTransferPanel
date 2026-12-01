@@ -57,6 +57,8 @@ private:
     void updateQrCode();
     void updateSavePathLabel();
     void refreshLocalIp();
+    void regenerateToken();
+    QString receiverUrl() const;
     void startServer();
     void stopServer();
     void toggleServer();
@@ -97,6 +99,7 @@ private:
 
     QString m_saveDirectory;
     QString m_localIp;
+    QString m_accessToken;
     QString m_lastFile;
     QString m_lastSavedPath;
     QString m_lastError;
@@ -113,6 +116,7 @@ private:
     QLabel *m_portBadge = nullptr;
     QLabel *m_qrTile = nullptr;
     QLabel *m_addressLabel = nullptr;
+    QLabel *m_tokenLabel = nullptr;
     QLabel *m_statusText = nullptr;
     QLabel *m_hintLabel = nullptr;
     QLabel *m_savePathLabel = nullptr;
@@ -121,6 +125,7 @@ private:
     QFrame *m_statusDot = nullptr;
     QPushButton *m_toggleButton = nullptr;
     QPushButton *m_copyButton = nullptr;
+    QPushButton *m_tokenButton = nullptr;
     QPushButton *m_chooseButton = nullptr;
     QPushButton *m_closeButton = nullptr;
     QCheckBox *m_dateFoldersCheck = nullptr;

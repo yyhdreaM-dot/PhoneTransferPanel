@@ -3,7 +3,8 @@
 A lightweight Qt 6 Widgets LAN receiver for Omarchy / Hyprland. It embeds a
 small HTTP server, shows a QR code and the LAN URL, and accepts files uploaded
 from a phone browser. No app is required on the phone and the computer's file
-system is never exposed.
+system is never exposed. Every launch generates a random access token, so a
+link only works while it is current.
 
 The same repository is also an Omarchy bar-widget plugin. The widget shows the
 receiver status and QR code, and can start or stop the receiver without opening
@@ -14,7 +15,10 @@ the main window.
 ## Features
 
 - One embedded upload page (HTML/CSS/JS compiled into the binary).
-- Batch upload with a hard 500 MB limit per batch.
+- Random 16-character access token (upper case, lower case, digits) generated
+  on every launch; the QR code and copy button carry it automatically.
+- A refresh button issues a new token immediately and invalidates old links.
+- Per-file limit of 500 MB and per-batch limit of 2 GB.
 - Automatic date archiving: uploads go to `YYYY-MM-DD` subfolders.
 - Omarchy desktop notification for every file that is saved.
 - Configurable upload rate limit so large transfers do not saturate Wi-Fi.
@@ -25,7 +29,8 @@ the main window.
 - Close/minimize to the tray; the receiver keeps listening in the background.
 - Follows the active Omarchy theme (`colors.toml`) live.
 - Upload-only HTTP surface: only `GET /`, `GET /favicon.ico` and
-  `POST /upload` exist. Every other path is a 404.
+  `POST /upload` exist. Every other path is a 404. The page and the upload
+  route both require the current token.
 
 ## Build
 
@@ -70,7 +75,8 @@ Make sure `~/.local/bin` is in `PATH`. The Omarchy bar widget calls the
 
 1. Connect the phone and the computer to the same Wi-Fi network.
 2. Start PhoneTransferPanel and scan the QR code, or open the displayed URL,
-   for example `http://192.168.0.7:8877/`.
+   for example `http://192.168.0.7:8877/?t=K7pQ2mXa9Rtv4Bns`. The `t` value is
+   the current access token; a link without it is rejected with a 403 page.
 3. Choose one or more files, then send them.
 
 By default files are saved in a dated folder, for example
@@ -78,6 +84,11 @@ By default files are saved in a dated folder, for example
 exists, a numeric suffix is added (`photo (1).jpg`) and nothing is overwritten.
 A batch is all-or-nothing: if any part fails, or the receiver stops during the
 upload, every file already written for that batch is removed.
+
+If a link is forwarded or leaked, press **刷新** next to the token. The app
+generates a new token instantly, the QR code and copied URL update, and every
+old link stops working. Restarting the app also generates a new token; it is
+kept in memory only and never written to the settings file.
 
 The top-right **×** keeps its current meaning while the receiver is active:
 it hides the window to the tray and the receiver keeps listening. After the
@@ -115,7 +126,8 @@ omarchy plugin add https://github.com/yyhdreaM-dot/PhoneTransferPanel.git --enab
 The widget polls the running app over its private Unix socket, so it does not
 start extra processes. It shows the receiver state, LAN URL, QR code, last
 saved file and last error, and offers start, stop, open-panel and
-open-folder controls. If the app is not running, the panel offers a start
+open-folder controls. The power button in the panel's top-right corner quits
+the app, which stops the HTTP server and releases port 8877 immediately. If the app is not running, the panel offers a start
 button that launches it in the background.
 
 Remove the widget with:
@@ -151,16 +163,20 @@ VPN on the phone can also prevent access to local addresses.
 - A batch is all-or-nothing. If any part fails, or the receiver stops during an
   upload, every file already written for that batch is removed, including an
   empty date folder created for that batch.
-- The 500 MB limit is enforced while streaming, not just from the HTTP
-  `Content-Length`.
+- Authenticated uploads: every request must present the current 16-character
+  token. Requests without it get a 403 page or JSON error and no bytes are
+  written.
+- Limits are enforced while streaming, not just from the HTTP `Content-Length`:
+  500 MB per file and 2 GB per batch.
 - Requests use `QSaveFile` and stream in chunks, so large files are not held in
   memory. The optional rate limit adds backpressure instead of buffering.
 - Response headers deny framing, caching and MIME sniffing, and restrict the
   page with a Content-Security-Policy.
 
-This is a trusted-LAN tool, not a public-internet file server. There is no
-authentication; anyone on the same network who can reach port 8877 can send
-files to the receive directory.
+This is a trusted-LAN tool, not a public-internet file server. The token keeps
+casual same-network senders out, but the connection is plain HTTP: anyone who
+can observe the link (for example on a shared or compromised Wi-Fi) can reuse
+it until you refresh the token.
 
 ## License
 

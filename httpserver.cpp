@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QTcpSocket>
@@ -40,6 +41,7 @@ QByteArray statusText(int status)
     case 200: return "OK";
     case 204: return "No Content";
     case 400: return "Bad Request";
+    case 403: return "Forbidden";
     case 404: return "Not Found";
     case 405: return "Method Not Allowed";
     case 411: return "Length Required";
@@ -63,6 +65,21 @@ QByteArray headerValue(const QByteArray &headers, const QByteArray &name)
             continue;
         if (line.left(colon).trimmed().compare(name, Qt::CaseInsensitive) == 0)
             return line.mid(colon + 1).trimmed();
+    }
+    return {};
+}
+
+// Reads `name` from a raw query string. Only the plain, non-encoded value is
+// needed: the token is restricted to [A-Za-z0-9].
+QByteArray queryParameter(const QByteArray &queryString, const QByteArray &name)
+{
+    const QList<QByteArray> pairs = queryString.split('&');
+    for (const QByteArray &pair : pairs) {
+        const qsizetype equals = pair.indexOf('=');
+        const QByteArray key = equals >= 0 ? pair.left(equals) : pair;
+        if (key != name)
+            continue;
+        return equals >= 0 ? pair.mid(equals + 1) : QByteArray();
     }
     return {};
 }
@@ -187,6 +204,35 @@ struct HttpServer::Connection {
     qint64 rateBytes = 0;
 };
 
+QString HttpServer::generateAccessToken()
+{
+    static const QString upper = QStringLiteral("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    static const QString lower = QStringLiteral("abcdefghijklmnopqrstuvwxyz");
+    static const QString digits = QStringLiteral("0123456789");
+    const QString alphabet = upper + lower + digits;
+
+    auto pick = [](const QString &from) {
+        return from.at(QRandomGenerator::system()->bounded(int(from.size())));
+    };
+
+    // Guarantee every character class, then fill the remaining 13 positions
+    // and shuffle so the fixed classes are not in a predictable order.
+    QString token;
+    token.reserve(16);
+    token.append(pick(upper));
+    token.append(pick(lower));
+    token.append(pick(digits));
+    while (token.size() < 16)
+        token.append(pick(alphabet));
+
+    for (qsizetype index = token.size() - 1; index > 0; --index) {
+        const qsizetype swapWith =
+            QRandomGenerator::system()->bounded(int(index) + 1);
+        std::swap(token[index], token[swapWith]);
+    }
+    return token;
+}
+
 HttpServer::HttpServer(QObject *parent)
     : QObject(parent)
 {
@@ -266,6 +312,50 @@ void HttpServer::setDestinationDirectory(const QString &path)
 void HttpServer::setRateLimit(qint64 bytesPerSecond)
 {
     m_rateLimit = qMax<qint64>(0, bytesPerSecond);
+}
+
+void HttpServer::setAccessToken(const QString &token)
+{
+    m_accessToken = token;
+}
+
+bool HttpServer::requestIsAuthorized(const QByteArray &presentedToken) const
+{
+    const QByteArray expected = m_accessToken.toUtf8();
+    if (expected.isEmpty() || presentedToken.isEmpty())
+        return false;
+
+    // Compare every byte so a wrong token cannot be recovered from timing.
+    if (presentedToken.size() != expected.size())
+        return false;
+
+    unsigned char difference = 0;
+    for (qsizetype index = 0; index < expected.size(); ++index)
+        difference |= static_cast<unsigned char>(expected.at(index)
+                                                 ^ presentedToken.at(index));
+    return difference == 0;
+}
+
+void HttpServer::respondAuthRequired(Connection *connection)
+{
+    static const char kPage[] =
+        "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        "<title>需要访问令牌</title><style>"
+        "body{margin:0;min-height:100vh;display:flex;align-items:center;"
+        "justify-content:center;background:#0f1218;color:#e6ebf5;"
+        "font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}"
+        "main{max-width:22rem;padding:28px;border:1px solid #2a3242;"
+        "border-radius:10px;background:#141922}"
+        "h1{margin:0 0 10px;font-size:17px;letter-spacing:.04em;color:#7dd3fc}"
+        "p{margin:0;color:#9aa6bb}strong{color:#e6ebf5}</style></head><body>"
+        "<main><h1>LINK REQUIRED // 需要令牌</h1>"
+        "<p>这个地址需要电脑面板上当前显示的访问令牌。"
+        "请用手机扫描电脑上的二维码，或复制完整的接收地址。</p>"
+        "<p style=\"margin-top:10px\">每次启动程序都会生成新令牌，旧链接立即失效。</p>"
+        "</main></body></html>";
+    respond(connection, 403, "text/html; charset=utf-8",
+            QByteArray(kPage, qsizetype(qstrlen(kPage))));
 }
 
 void HttpServer::acceptConnections()
@@ -367,6 +457,7 @@ bool HttpServer::handleRequestHead(Connection *connection, const QByteArray &hea
     }
 
     const qsizetype query = target.indexOf('?');
+    const QByteArray queryString = query >= 0 ? target.mid(query + 1) : QByteArray();
     if (query >= 0)
         target = target.left(query);
     const QString path = QString::fromLatin1(target);
@@ -401,13 +492,23 @@ bool HttpServer::handleRequestHead(Connection *connection, const QByteArray &hea
         return false;
     }
 
+    QByteArray presentedToken = queryParameter(queryString, "t");
+    if (presentedToken.isEmpty())
+        presentedToken = headers.value("x-upload-token");
+
     if (method == "GET") {
+        if (path == QStringLiteral("/favicon.ico")) {
+            respond(connection, 204, "text/plain; charset=utf-8", {});
+            return false;
+        }
+        if (!requestIsAuthorized(presentedToken)) {
+            respondAuthRequired(connection);
+            return false;
+        }
         if (path == QStringLiteral("/")) {
             respond(connection, 200,
                     "text/html; charset=utf-8",
                     QByteArray(kUploadPage, qsizetype(qstrlen(kUploadPage))));
-        } else if (path == QStringLiteral("/favicon.ico")) {
-            respond(connection, 204, "text/plain; charset=utf-8", {});
         } else {
             // There is intentionally no static-file handler. Nothing under
             // the receiver's home directory can be reached through HTTP.
@@ -423,6 +524,12 @@ bool HttpServer::handleRequestHead(Connection *connection, const QByteArray &hea
 
     if (path != QStringLiteral("/upload")) {
         respondError(connection, 404, QStringLiteral("Not Found"));
+        return false;
+    }
+
+    if (!requestIsAuthorized(presentedToken)) {
+        rejectUpload(connection, 403,
+                     QStringLiteral("访问令牌无效或已过期，请重新扫描电脑上的二维码。"));
         return false;
     }
 
@@ -449,7 +556,7 @@ bool HttpServer::handleRequestHead(Connection *connection, const QByteArray &hea
 
     if (contentLength > kMaxRequestBodyBytes) {
         rejectUpload(connection, 413,
-                     QStringLiteral("单次上传总大小超过 500 MB，已拒绝接收。"));
+                     QStringLiteral("单次上传总大小超过 2 GB，已拒绝接收。"));
         return false;
     }
 
@@ -685,13 +792,19 @@ bool HttpServer::writePart(Connection *connection, const QByteArray &data, QStri
         return false;
     }
 
-    if (connection->fileBytes + data.size() > MaxBatchBytes) {
+    Part *part = connection->parts.back().get();
+
+    if (part->bytes + data.size() > MaxFileBytes) {
         connection->failureStatus = 413;
-        *error = QStringLiteral("单次上传总大小超过 500 MB，已拒绝接收。");
+        *error = QStringLiteral("单个文件超过 500 MB，已拒绝接收。");
         return false;
     }
 
-    Part *part = connection->parts.back().get();
+    if (connection->fileBytes + data.size() > MaxBatchBytes) {
+        connection->failureStatus = 413;
+        *error = QStringLiteral("单次上传总大小超过 2 GB，已拒绝接收。");
+        return false;
+    }
     if (part->file->write(data) != data.size()) {
         connection->failureStatus = 507;
         *error = QStringLiteral("写入接收文件失败：%1").arg(part->file->errorString());

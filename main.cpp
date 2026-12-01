@@ -121,7 +121,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain(QStringLiteral("phonetransferpanel.local"));
     QCoreApplication::setApplicationName(QStringLiteral("PhoneTransferPanel"));
 #ifndef PHONETRANSFERPANEL_VERSION
-#define PHONETRANSFERPANEL_VERSION "1.0.0"
+#define PHONETRANSFERPANEL_VERSION "1.1.0"
 #endif
     QCoreApplication::setApplicationVersion(
         QStringLiteral(PHONETRANSFERPANEL_VERSION));

@@ -19,7 +19,8 @@
     <p>Features:</p>
     <ul>
       <li>Embedded HTTP receiver on port 8877 with a QR code and LAN URL.</li>
-      <li>Batch uploads with a hard 500 MB limit and an all-or-nothing rollback.</li>
+      <li>Per-file 500 MB and per-batch 2 GB limits with an all-or-nothing rollback.</li>
+      <li>Random 16-character access token on every launch; links without it are rejected.</li>
       <li>Automatic YYYY-MM-DD date folders, with collision-safe filenames.</li>
       <li>Omarchy desktop notifications for saved files.</li>
       <li>Configurable upload rate limit to keep large transfers from saturating Wi-Fi.</li>
@@ -29,8 +30,9 @@
       <li>Companion Omarchy bar widget for QR, status, and start/stop control.</li>
     </ul>
     <p>
-      This is a trusted-LAN tool, not a public-internet file server. It has no
-      authentication and never exposes the computer's filesystem.
+      This is a trusted-LAN tool, not a public-internet file server. It never
+      exposes the computer's filesystem, and every upload link carries a random
+      access token that changes on each launch.
     </p>
   </description>
 
@@ -60,6 +62,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.0" date="2026-12-01">
+      <description>
+        <p>Adds a per-launch access token with a refresh button, raises the
+        batch limit to 2 GB while keeping the 500 MB per-file limit, and adds a
+        quit control to the Omarchy panel.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-29">
       <description>
         <p>Initial release with date-based archiving, receive notifications,

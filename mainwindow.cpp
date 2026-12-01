@@ -190,6 +190,11 @@ MainWindow::MainWindow(QWidget *parent)
     setWindowIcon(m_theme.icon());
     setMinimumSize(620, 580);
 
+    // The token lives only in memory for the lifetime of the process: every
+    // launch (and every refresh) invalidates previously shared links.
+    m_accessToken = HttpServer::generateAccessToken();
+    m_server.setAccessToken(m_accessToken);
+
     buildUi();
     loadSettings();
     setupTray();
@@ -361,6 +366,31 @@ void MainWindow::buildUi()
     urlRow->addWidget(m_addressLabel, 1);
     urlRow->addWidget(m_copyButton, 0);
     panel->addLayout(urlRow);
+
+    // Access token: part of the address, required for the page and uploads.
+    auto *tokenRow = new QHBoxLayout;
+    tokenRow->setSpacing(6);
+
+    m_tokenLabel = new QLabel(root);
+    m_tokenLabel->setObjectName(QStringLiteral("urlValue"));
+    m_tokenLabel->setFont(fixedFont(9));
+    m_tokenLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_tokenLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_tokenLabel->setMinimumWidth(0);
+    m_tokenLabel->setToolTip(
+        QStringLiteral("访问令牌：打开二维码链接或上传文件时必须携带。每次启动程序都会重新生成。"));
+
+    m_tokenButton = new QPushButton(QStringLiteral("刷新"), root);
+    m_tokenButton->setObjectName(QStringLiteral("copyButton"));
+    m_tokenButton->setFont(fixedFont(8));
+    m_tokenButton->setFixedWidth(52);
+    m_tokenButton->setToolTip(QStringLiteral("生成新令牌，旧链接立即失效"));
+    connect(m_tokenButton, &QPushButton::clicked,
+            this, &MainWindow::regenerateToken);
+
+    tokenRow->addWidget(m_tokenLabel, 1);
+    tokenRow->addWidget(m_tokenButton, 0);
+    panel->addLayout(tokenRow);
 
     auto *statusRow = new QHBoxLayout;
     statusRow->setSpacing(7);
@@ -670,13 +700,20 @@ void MainWindow::updateServiceUi()
 
     m_addressLabel->setText(m_localIp.isEmpty()
         ? QStringLiteral("未检测到局域网地址")
-        : QStringLiteral("http://%1:%2/").arg(m_localIp).arg(m_server.port() > 0
-                                                               ? m_server.port()
-                                                               : HttpServer::DefaultPort));
+        : receiverUrl());
     m_addressLabel->setProperty("state", running ? QStringLiteral("on")
                                                   : QStringLiteral("off"));
     repolish(m_addressLabel);
     m_copyButton->setEnabled(running && !m_localIp.isEmpty());
+
+    if (m_tokenLabel) {
+        m_tokenLabel->setText(m_accessToken);
+        m_tokenLabel->setProperty("state", running ? QStringLiteral("on")
+                                                   : QStringLiteral("off"));
+        repolish(m_tokenLabel);
+    }
+    if (m_tokenButton)
+        m_tokenButton->setEnabled(!m_quitting);
 
     if (running) {
         m_hintLabel->setText(m_localIp.isEmpty()
@@ -716,8 +753,7 @@ void MainWindow::updateServiceUi()
                                             : QStringLiteral("启动接收"));
     if (m_tray) {
         m_tray->setToolTip(running
-            ? QStringLiteral("PhoneTransferPanel · 接收中\nhttp://%1:%2/")
-                  .arg(m_localIp).arg(m_server.port())
+            ? QStringLiteral("PhoneTransferPanel · 接收中\n%1").arg(receiverUrl())
             : QStringLiteral("PhoneTransferPanel · 已停止"));
     }
 }
@@ -741,9 +777,7 @@ void MainWindow::updateQrCode()
         return;
     }
 
-    const QString url = QStringLiteral("http://%1:%2/")
-                            .arg(m_localIp)
-                            .arg(m_server.port());
+    const QString url = receiverUrl();
 
     const qreal dpr = qMax<qreal>(1.0, m_qrTile->devicePixelRatioF());
     const int codeSize = qRound(kQrCodeSize * dpr);
@@ -943,14 +977,36 @@ void MainWindow::notifyFileReceived(const QString &fileName,
     }
 }
 
-void MainWindow::copyAddress()
+void MainWindow::regenerateToken()
+{
+    m_accessToken = HttpServer::generateAccessToken();
+    m_server.setAccessToken(m_accessToken);
+    updateServiceUi();
+    updateQrCode();
+    writeRuntimeStatus();
+    if (m_hintLabel) {
+        m_hintLabel->setText(QStringLiteral("访问令牌已刷新，旧链接立即失效"));
+        QTimer::singleShot(1800, this, &MainWindow::updateServiceUi);
+    }
+}
+
+QString MainWindow::receiverUrl() const
 {
     if (m_localIp.isEmpty())
+        return {};
+    const quint16 port = m_server.port() > 0 ? m_server.port()
+                                             : HttpServer::DefaultPort;
+    return QStringLiteral("http://%1:%2/?t=%3")
+        .arg(m_localIp)
+        .arg(port)
+        .arg(m_accessToken);
+}
+
+void MainWindow::copyAddress()
+{
+    const QString url = receiverUrl();
+    if (url.isEmpty())
         return;
-    const QString url = QStringLiteral("http://%1:%2/")
-                            .arg(m_localIp)
-                            .arg(m_server.port() > 0 ? m_server.port()
-                                                     : HttpServer::DefaultPort);
     QGuiApplication::clipboard()->setText(url);
     m_hintLabel->setText(QStringLiteral("地址已复制到剪贴板"));
     QTimer::singleShot(1800, this, &MainWindow::updateServiceUi);
@@ -987,9 +1043,7 @@ QJsonObject MainWindow::statusObject(bool appRunning) const
     const bool running = appRunning && m_server.isRunning();
     const quint16 port = m_server.port() > 0 ? m_server.port()
                                              : HttpServer::DefaultPort;
-    const QString url = m_localIp.isEmpty()
-        ? QString()
-        : QStringLiteral("http://%1:%2/").arg(m_localIp).arg(port);
+    const QString url = m_localIp.isEmpty() ? QString() : receiverUrl();
 
     QJsonObject status;
     status.insert(QStringLiteral("app"), QStringLiteral("PhoneTransferPanel"));

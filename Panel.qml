@@ -183,7 +183,7 @@ Panel {
 
           Item {
             width: parent.width
-            height: Math.max(statusColumn.implicitHeight, refreshButton.height)
+            height: Math.max(statusColumn.implicitHeight, statusButtons.height)
 
             Rectangle {
               id: statusDot
@@ -199,7 +199,7 @@ Panel {
               id: statusColumn
               anchors.left: statusDot.right
               anchors.leftMargin: Style.space(8)
-              anchors.right: refreshButton.left
+              anchors.right: statusButtons.left
               anchors.rightMargin: Style.space(8)
               anchors.verticalCenter: parent.verticalCenter
               spacing: Style.space(2)
@@ -226,15 +226,36 @@ Panel {
               }
             }
 
-            PanelActionButton {
-              id: refreshButton
-              iconText: "\uf021"
-              tooltipText: "Refresh status"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
+            Row {
+              id: statusButtons
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              onClicked: root.refresh()
+              spacing: Style.space(4)
+
+              PanelActionButton {
+                id: refreshButton
+                iconText: "\uf021"
+                tooltipText: "Refresh status"
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: root.refresh()
+              }
+
+              // Quits the app, which stops the HTTP server and releases the
+              // port immediately instead of leaving it listening.
+              PanelActionButton {
+                id: quitButton
+                iconText: "\uf011"
+                tooltipText: root.online
+                  ? "Quit PhoneTransferPanel and release port " + root.port
+                  : "Quit PhoneTransferPanel"
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: {
+                  root.run("quit")
+                  root.close()
+                }
+              }
             }
           }
 
